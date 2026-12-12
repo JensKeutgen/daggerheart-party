@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Daggerheart</title>
+  <script>document.documentElement.classList.add('js');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
@@ -48,11 +49,51 @@
       background: #000;
     }
 
+    /* A sticky, scaling chapter would move its own scroll snap target. */
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 100%;
+      height: 1px;
+      scroll-snap-align: start;
+      pointer-events: none;
+    }
+
     .chapter--heroes {
       position: sticky;
       top: 0;
+      scroll-snap-align: none;
       z-index: 1;
       transform-origin: center center;
+    }
+
+    /* Reveal a complete scene at once, independently of the other chapter. */
+    .js .scene {
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.32s ease-out;
+    }
+
+    .js .scene.is-ready {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .js .chapter:has(.scene:not(.is-ready))::before {
+      content: '';
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      transform: rotate(45deg);
+      background: #e8c474;
+      box-shadow: 0 0 18px #ee9629;
+      animation: loadingPulse 0.9s 0.3s ease-in-out infinite alternate both;
+    }
+
+    @keyframes loadingPulse {
+      from { opacity: 0; }
+      to { opacity: 0.85; }
     }
 
     /* GPU-safe dark veil over Act I during scroll (replaces heavy per-frame blur!) */
@@ -68,6 +109,7 @@
     /* Seamless billowing dark fog transition straddling Act I and Act II (ZERO hard edges!) */
     .fog-bridge {
       position: relative;
+      opacity: 0;
       z-index: 14;
       width: 100%;
       height: 54vh;
@@ -190,7 +232,9 @@
       transform: translateX(-50%) translateY(2px);
     }
 
-    .scroll-cue.is-hidden {
+    .scroll-cue.is-hidden,
+    .js .scene:not(.is-ready) ~ .scroll-cue,
+    .scene.has-hover ~ .scroll-cue {
       opacity: 0;
       pointer-events: none;
     }
@@ -266,17 +310,53 @@
     }
 
     /* Sin-City / Dark-Fantasy focus: others turn monochrome grey + softly blurred */
-    .scene.has-hover .bg-layer {
+    .scene:not(.is-mobile).has-hover .bg-layer {
       filter: grayscale(0.72) blur(1.8px) brightness(0.54);
     }
 
-    .scene.has-hover .char-layer {
+    .scene:not(.is-mobile).has-hover .char-layer {
       filter: grayscale(0.95) blur(3.6px) brightness(0.44) contrast(0.92);
     }
 
     .scene.has-hover .char-layer.is-active {
       filter: grayscale(0) blur(0px) brightness(1.08) saturate(1.08) contrast(1.04)
         drop-shadow(0 0 24px var(--active-glow, rgba(255, 200, 110, 0.55)));
+    }
+
+    /* On phones only the focused character needs an individual composited layer.
+       Keep the other images in layout as the source of the art coordinates. */
+    .mobile-art {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      transition: filter 0.36s ease;
+    }
+
+    .scene.is-mobile .mobile-art { display: block; }
+    .mobile-art--back { z-index: 1; }
+    .mobile-art--front { z-index: 9; }
+
+    .scene.is-mobile.has-hover .mobile-art {
+      filter: grayscale(0.85) brightness(0.46) blur(2.5px);
+    }
+
+    .scene.is-mobile .hit-group,
+    .scene.is-mobile .layer:not(.is-active) {
+      will-change: auto;
+    }
+
+    .scene.is-mobile .layer:not(.is-active) {
+      visibility: hidden;
+      transform: none;
+      backface-visibility: visible;
+      transition: none;
+    }
+
+    .scene.is-mobile .layer.is-active {
+      z-index: 5;
     }
 
     /* ===== SCENE 1 (HEROES) LAYER POSITIONS ===== */
@@ -424,7 +504,7 @@
     }
 
     /* Foreground heroes dim softly when hovering Ichoron or Valaika */
-    #scene-2.has-hover .s2-heroes {
+    #scene-2:not(.is-mobile).has-hover .s2-heroes {
       filter: grayscale(0.88) blur(3.2px) brightness(0.42);
     }
 
@@ -457,10 +537,9 @@
         180deg,
         rgba(7, 6, 6, 0.28) 0%,
         rgba(7, 6, 6, 0) 14%,
-        rgba(7, 6, 6, 0) 64%,
-        rgba(8, 7, 6, 0.86) 76%,
-        rgba(6, 5, 5, 0.98) 88%,
-        #050404 100%
+        rgba(7, 6, 6, 0) calc(var(--ground-end) - 18%),
+        rgba(8, 7, 6, 0.86) calc(var(--ground-end) - 6%),
+        #050404 var(--ground-end)
       );
     }
 
@@ -469,10 +548,9 @@
         180deg,
         rgba(10, 4, 5, 0.34) 0%,
         rgba(10, 4, 5, 0) 14%,
-        rgba(10, 4, 5, 0) 64%,
-        rgba(10, 4, 5, 0.88) 76%,
-        rgba(6, 3, 4, 0.98) 88%,
-        #050304 100%
+        rgba(10, 4, 5, 0) calc(var(--ground-end) - 18%),
+        rgba(10, 4, 5, 0.88) calc(var(--ground-end) - 6%),
+        #050304 var(--ground-end)
       );
     }
 
@@ -592,15 +670,20 @@
     .scene.is-mobile .char-story {
       top: auto;
       bottom: max(26px, env(safe-area-inset-bottom, 22px));
-      left: 6.5%;
-      right: 6.5%;
+      left: 0;
+      right: 0;
+      padding-inline: 6.5%;
       width: auto;
-      max-width: 520px;
+      max-width: calc(520px + 13%);
+      max-height: calc(100% - max(26px, env(safe-area-inset-bottom)) - max(20px, env(safe-area-inset-top)));
+      overflow-y: auto;
+      overflow-wrap: anywhere;
       margin: 0 auto;
       transform: translate3d(0, 14px, 0);
     }
 
     .scene.is-mobile .char-story.is-visible {
+      pointer-events: auto;
       transform: translate3d(0, 0, 0);
     }
 
@@ -735,6 +818,8 @@
         </div>
       </div>
 
+      <canvas class="mobile-art mobile-art--back" aria-hidden="true"></canvas>
+      <canvas class="mobile-art mobile-art--front" aria-hidden="true"></canvas>
       <canvas class="fx-mid"></canvas>
       <div class="mobile-ground" aria-hidden="true"></div>
       <canvas class="fx-front"></canvas>
@@ -772,10 +857,10 @@
     <div class="scene" id="scene-2">
       <div class="stage">
         <div class="world">
-          <img class="layer bg-layer s2-bg"           decoding="sync" fetchpriority="high" data-sx="0.52"  data-sy="0.26"  data-pm="0.68" data-reveal="14"  src="assets/s2_00_bg.webp"        alt="" draggable="false" />
-          <img class="layer char-layer s2-ichoron"    decoding="sync" fetchpriority="high" data-char="s2_01_ichoron" data-sx="0.12"  data-sy="0.06"  data-pm="0.88" data-reveal="-26" src="assets/s2_01_ichoron.webp"   alt="" draggable="false" />
-          <img class="layer char-layer s2-valaika"    decoding="sync" fetchpriority="high" data-char="s2_02_valaika" data-sx="-0.36" data-sy="-0.18" data-pm="1.00" data-reveal="34"  src="assets/s2_02_valaika.webp"   alt="" draggable="false" />
-          <img class="layer bg-layer s2-heroes"       decoding="sync" fetchpriority="high" data-sx="-1.25" data-sy="-0.52" data-pm="1.13" data-reveal="84"  src="assets/s2_03_heroes_fg.webp" alt="" draggable="false" />
+          <img class="layer bg-layer s2-bg"           decoding="async" data-sx="0.52"  data-sy="0.26"  data-pm="0.68" data-reveal="14"  src="assets/s2_00_bg.webp"        alt="" draggable="false" />
+          <img class="layer char-layer s2-ichoron"    decoding="async" data-char="s2_01_ichoron" data-sx="0.12"  data-sy="0.06"  data-pm="0.88" data-reveal="-26" src="assets/s2_01_ichoron.webp"   alt="" draggable="false" />
+          <img class="layer char-layer s2-valaika"    decoding="async" data-char="s2_02_valaika" data-sx="-0.36" data-sy="-0.18" data-pm="1.00" data-reveal="34"  src="assets/s2_02_valaika.webp"   alt="" draggable="false" />
+          <img class="layer bg-layer s2-heroes"       decoding="async" data-sx="-1.25" data-sy="-0.52" data-pm="1.13" data-reveal="84"  src="assets/s2_03_heroes_fg.webp" alt="" draggable="false" />
 
           <svg class="hit-overlay" viewBox="0 0 1920 822" preserveAspectRatio="none" aria-hidden="true">
             <g class="hit-group" data-char="s2_01_ichoron" data-sx="0.12" data-sy="0.06" data-pm="0.88" data-reveal="-26">
@@ -788,6 +873,8 @@
         </div>
       </div>
 
+      <canvas class="mobile-art mobile-art--back" aria-hidden="true"></canvas>
+      <canvas class="mobile-art mobile-art--front" aria-hidden="true"></canvas>
       <canvas class="fx-mid"></canvas>
       <div class="mobile-ground" aria-hidden="true"></div>
       <canvas class="fx-front"></canvas>
@@ -925,10 +1012,24 @@
       const ch2 = document.getElementById('chapter-2');
       const scrollCue = document.getElementById('scroll-cue');
 
-      // Pre-decode all layer images into GPU memory immediately so scrolling never drops tiles on mobile!
-      document.querySelectorAll('img.layer').forEach((img) => {
-        if (img.decode) img.decode().catch(() => {});
-      });
+      const fog = document.getElementById('fog-bridge');
+
+      async function prepareImage(img) {
+        // An unreadable layer must not block the rest of the scene.
+        if (img.decode) {
+          try {
+            await img.decode();
+            return;
+          } catch { /* Fall back to the load state. */ }
+        }
+        if (!img.complete) {
+          await new Promise(resolve => {
+            img.addEventListener('load', resolve, { once: true });
+            img.addEventListener('error', resolve, { once: true });
+          });
+        }
+        if (!img.naturalWidth) img.hidden = true;
+      }
 
       let scrollProgress = 0;      // 0 = Act I full view, 1 = Act II full view
       let smoothScrollP = 0;
@@ -937,9 +1038,11 @@
         ch2.scrollIntoView({ behavior: 'smooth' });
       });
 
+      let chapterHeight = Math.max(1, ch2.offsetTop);
       function updateScrollProgress() {
-        const vh = Math.max(1, window.innerHeight);
-        scrollProgress = Math.max(0, Math.min(1, window.scrollY / vh));
+        scrollProgress = Math.max(0, Math.min(1, window.scrollY / chapterHeight));
+        // Keep the fog over the moving seam only, never over resting stories.
+        fog.style.opacity = Math.min(1, scrollProgress * 5, (1 - scrollProgress) * 5).toFixed(3);
         scrollCue.classList.toggle('is-hidden', scrollProgress > 0.08);
       }
       window.addEventListener('scroll', updateScrollProgress, { passive: true });
@@ -951,6 +1054,7 @@
         const world = scene.querySelector('.world');
         const layers = Array.from(scene.querySelectorAll('.layer')).map((el) => ({
           el,
+          inFront: Number(getComputedStyle(el).zIndex) > 4,
           sx: parseFloat(el.dataset.sx) || 0,
           sy: parseFloat(el.dataset.sy) || 0,
           pm: parseFloat(el.dataset.pm) || 1.0,
@@ -980,6 +1084,10 @@
         const frontCanvas = scene.querySelector('.fx-front');
         const midCtx = midCanvas.getContext('2d');
         const frontCtx = frontCanvas.getContext('2d');
+        const artBack = scene.querySelector('.mobile-art--back').getContext('2d');
+        const artFront = scene.querySelector('.mobile-art--front').getContext('2d');
+        let ready = false;
+        let artDirty = true;
 
         let width = 1920;
         let height = 822;
@@ -1018,9 +1126,12 @@
           }
           if (activeChar === id) return;
           activeChar = id;
+          artDirty = true;
+          story.scrollTop = 0;
 
           charLayers.forEach((el, cid) => {
             el.classList.toggle('is-active', cid === id);
+            if (isMobile && cid !== id) el.style.removeProperty('transform');
           });
 
           if (!id || !opts.chars[id]) {
@@ -1090,9 +1201,9 @@
             }
           }
 
-          const rect = scene.getBoundingClientRect();
-          width = Math.max(1, rect.width);
-          height = Math.max(1, rect.height);
+          // Ignore the parent chapter's animated scale when sizing the canvas.
+          width = Math.max(1, scene.clientWidth);
+          height = Math.max(1, scene.clientHeight);
           dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
 
           if (isMobile) {
@@ -1105,6 +1216,24 @@
             world.style.height = `${worldH}px`;
             world.style.top = `${worldTop}px`;
             world.style.left = '0px';
+            // Fade to solid ground just before the foreground artwork ends.
+            scene.style.setProperty('--ground-end', `${worldTop + worldH * 1.13}px`);
+            const artDpr = Math.min(window.devicePixelRatio || 1, 2);
+            for (const ctx of [artBack, artFront]) {
+              ctx.canvas.width = Math.round(width * artDpr);
+              ctx.canvas.height = Math.round(height * artDpr);
+              ctx.setTransform(artDpr, 0, 0, artDpr, 0, 0);
+            }
+            for (const layer of layers) {
+              const img = layer.el;
+              img.style.removeProperty('transform');
+              layer.x = img.offsetLeft;
+              layer.y = worldTop + img.offsetTop;
+              layer.w = img.offsetWidth;
+              layer.h = img.offsetHeight;
+              layer.cover = getComputedStyle(img).objectFit === 'cover';
+            }
+            artDirty = true;
           } else {
             worldW = width;
             worldH = height;
@@ -1115,6 +1244,7 @@
             world.style.height = '100%';
             world.style.top = '0px';
             world.style.left = '0px';
+            artBack.canvas.width = artFront.canvas.width = 0;
           }
 
           for (const c of [midCanvas, frontCanvas]) {
@@ -1266,7 +1396,40 @@
           }
         }
 
+        // Paint only the viewport. The DOM order matches the depth of the artwork.
+        // Normally the dust sits between layers 3 and 5. On focus split around
+        // the selected image instead, so foreground objects still overlap it.
+        function paintMobileArt() {
+          artBack.clearRect(0, 0, width, height);
+          artFront.clearRect(0, 0, width, height);
+          let ctx = artBack;
+          for (const layer of layers) {
+            const img = layer.el;
+            if (activeChar && img.dataset.char === activeChar) {
+              img.style.transform = layer.transform;
+              ctx = artFront;
+              continue;
+            }
+            if (!activeChar && layer.inFront) ctx = artFront;
+            const w = layer.w * layer.scale;
+            const h = layer.h * layer.scale;
+            const x = layer.x + layer.tx + (layer.w - w) / 2;
+            const y = layer.y + layer.ty + (layer.h - h) / 2;
+            if (!img.naturalWidth || x >= width || x + w <= 0 || !w || !h) continue;
+            if (layer.cover) {
+              const iw = img.naturalWidth, ih = img.naturalHeight;
+              const ratio = Math.max(w / iw, h / ih);
+              const sw = w / ratio, sh = h / ratio;
+              ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+            } else {
+              ctx.drawImage(img, x, y, w, h);
+            }
+          }
+          artDirty = false;
+        }
+
         function frame(dt, t, revealAmt) {
+          if (!ready) return;
           // revealAmt: 0 = fully arrived, 1 = still emerging during scroll-in
           if (isMobile) {
             if (!isDragging && Math.abs(panVel) > 0.0001) {
@@ -1294,10 +1457,20 @@
             // Staggered 3D depth rise as Scene 2 scrolls into view!
             ty += layer.reveal * revealAmt * (worldH / 822);
             const sc = (layer.reveal < 0) ? (1.0 + 0.055 * revealAmt) : 1.0;
-            layer.el.style.transform = sc !== 1.0
+            const transform = sc !== 1.0
               ? `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`
               : `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+            if (isMobile) {
+              if (transform !== layer.transform) artDirty = true;
+              layer.transform = transform;
+              layer.tx = tx;
+              layer.ty = ty;
+              layer.scale = sc;
+            } else {
+              layer.el.style.transform = transform;
+            }
           }
+          if (isMobile && artDirty) paintMobileArt();
 
           const unitX = 1920 / Math.max(1, worldW);
           const unitY = 822 / Math.max(1, worldH);
@@ -1371,6 +1544,11 @@
         }
 
         resize();
+        Promise.all(layers.map(({ el }) => prepareImage(el))).then(() => {
+          ready = true;
+          frame(0, performance.now() / 1000, (1 - smoothScrollP) ** 2);
+          scene.classList.add('is-ready');
+        });
         return { resize, frame, setActiveChar };
       }
 
@@ -1413,7 +1591,10 @@
       window.addEventListener('resize', () => {
         ctrl1.resize();
         ctrl2.resize();
+        chapterHeight = Math.max(1, ch2.offsetTop);
         updateScrollProgress();
+        ctrl1.frame(0, performance.now() / 1000, 0);
+        ctrl2.frame(0, performance.now() / 1000, (1 - smoothScrollP) ** 2);
       });
 
       let lastTime = performance.now();
@@ -1447,10 +1628,6 @@
 
         requestAnimationFrame(tick);
       }
-
-      // Prime Scene 2 transforms immediately on frame 0 so mobile GPU rasterizes its layers upfront
-      ctrl1.frame(0.016, 0, 0);
-      ctrl2.frame(0.016, 0, 1);
 
       requestAnimationFrame(tick);
     })();
