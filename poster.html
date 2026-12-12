@@ -1,0 +1,958 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Daggerheart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scene {
+      position: relative;
+      width: min(100vw, calc(100vh * 1920 / 822));
+      height: min(100vh, calc(100vw * 822 / 1920));
+      overflow: hidden;
+      background: #0b0908;
+      container-type: inline-size;
+    }
+
+    /* Mobile Portrait Movie-Poster Mode: Fullscreen 9:16 vertical composition */
+    .scene.is-mobile {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      transform: scale(1.024);
+      transform-origin: center center;
+    }
+
+    .scene.is-mobile .stage {
+      transform: scale(1.03);
+    }
+
+    .layer {
+      position: absolute;
+      pointer-events: none;
+      will-change: transform, filter;
+      transform: translate3d(0, 0, 0);
+      -webkit-user-drag: none;
+      transition: filter 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
+    }
+
+    .char-box {
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .char-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    .char-hit {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .char-hit polygon {
+      fill: transparent;
+      pointer-events: all;
+      cursor: pointer;
+    }
+
+    /* Sin-City / Dark-Fantasy focus: others turn monochrome grey + softly blurred */
+    .scene.has-hover .l-bg,
+    .scene.has-hover .l-smoke,
+    .scene.has-hover .l-foreground {
+      filter: grayscale(0.72) blur(1.8px) brightness(0.54);
+    }
+
+    .scene.has-hover .char-box {
+      filter: grayscale(0.95) blur(3.6px) brightness(0.44) contrast(0.92);
+    }
+
+    .scene.has-hover .char-box.is-active {
+      filter: grayscale(0) blur(0px) brightness(1.08) saturate(1.08) contrast(1.03)
+        drop-shadow(0 0 22px var(--active-glow, rgba(255, 200, 110, 0.55)));
+    }
+
+    /* ===== DESKTOP 21:9 ORIGINAL LAYOUT ===== */
+    .l-bg {
+      left: -9.01%;
+      top: -3.40%;
+      width: 118.02%;
+      height: 155.11%;
+      z-index: 1;
+    }
+
+    .l-angel {
+      left: 63.5938%;
+      top: -6.5693%;
+      width: 25.5729%;
+      height: 52.0681%;
+      z-index: 2;
+    }
+
+    .l-orc {
+      left: 23.4375%;
+      top: 3.4063%;
+      width: 40.0521%;
+      height: 78.8321%;
+      z-index: 3;
+    }
+
+    .l-smoke {
+      left: -2.0%;
+      top: -2.0%;
+      width: 104.0%;
+      height: 104.0%;
+      z-index: 3;
+    }
+
+    .fx-mid {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .l-witch {
+      left: 8.4896%;
+      top: 20.3163%;
+      width: 29.7917%;
+      height: 72.1411%;
+      z-index: 5;
+    }
+
+    .l-cultist {
+      left: 55.6771%;
+      top: 31.0219%;
+      width: 25.8854%;
+      height: 62.0438%;
+      z-index: 6;
+    }
+
+    .l-tiefling {
+      left: 72.8646%;
+      top: 29.6837%;
+      width: 24.1146%;
+      height: 67.3966%;
+      z-index: 7;
+    }
+
+    .l-rogue {
+      left: 1.8750%;
+      top: 49.0268%;
+      width: 29.3229%;
+      height: 51.7032%;
+      z-index: 8;
+    }
+
+    .l-fire-mage {
+      left: 28.1250%;
+      top: 58.3942%;
+      width: 23.3333%;
+      height: 39.4161%;
+      z-index: 9;
+    }
+
+    .l-foreground {
+      left: -3.0%;
+      top: -23.0%;
+      width: 106.0%;
+      height: 139.3%;
+      z-index: 10;
+    }
+
+    .fx-front {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* ===== MOBILE PORTRAIT CINEMA POSTER PYRAMID COMPOSITION ===== */
+    /* Aspect-preserving character boxes arranged like a classic dark-fantasy movie poster */
+    .scene.is-mobile .l-bg {
+      left: -8%;
+      top: -6%;
+      width: 116%;
+      height: 112%;
+      object-fit: cover;
+      object-position: 56% 42%;
+    }
+
+    /* Tier 1 (Sky Crown): Nava'el soaring wide with 100% uncropped golden wings */
+    .scene.is-mobile .l-angel {
+      left: 11%;
+      top: 1.5%;
+      width: 78%;
+      height: auto;
+      aspect-ratio: 491 / 428;
+      z-index: 2;
+    }
+
+    /* Tier 2 (Monumental Center): Krull towering behind the party */
+    .scene.is-mobile .l-orc {
+      left: 1%;
+      top: 21%;
+      width: 96%;
+      height: auto;
+      aspect-ratio: 769 / 648;
+      z-index: 3;
+    }
+
+    /* Golden battle dust softly veiling Krull's lower waist */
+    .scene.is-mobile .l-smoke {
+      left: -35%;
+      top: 26%;
+      width: 170%;
+      height: 48%;
+      object-fit: cover;
+      z-index: 3;
+      opacity: 0.90;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 68%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 68%, transparent 100%);
+    }
+
+    /* Tier 3 (Complete Full-Body Mid Flanks): Morgan (left) + Chaucer (right) — zero cut edges! */
+    .scene.is-mobile .l-witch {
+      left: -5%;
+      top: 41.5%;
+      width: 59%;
+      height: auto;
+      aspect-ratio: 572 / 593;
+      z-index: 5;
+    }
+
+    .scene.is-mobile .l-tiefling {
+      left: 46%;
+      top: 42.5%;
+      width: 57%;
+      height: auto;
+      aspect-ratio: 463 / 554;
+      z-index: 6;
+    }
+
+    /* Tier 4 (Cliff-Grounded Front Trio): Corvo (left), Minelle (center), Rinaldo (right)
+       All three tuck their lower hems cleanly BEHIND the rocky foreground cliff (z-index: 14)! */
+    .scene.is-mobile .l-rogue {
+      left: -7%;
+      top: auto;
+      bottom: 2.8%;
+      width: 56%;
+      height: auto;
+      aspect-ratio: 563 / 425;
+      z-index: 7;
+    }
+
+    .scene.is-mobile .l-cultist {
+      left: 47%;
+      top: auto;
+      bottom: 3.2%;
+      width: 57%;
+      height: auto;
+      aspect-ratio: 497 / 510;
+      z-index: 8;
+    }
+
+    .scene.is-mobile .l-fire-mage {
+      left: 20%;
+      top: auto;
+      bottom: 2.2%;
+      width: 60%;
+      height: auto;
+      aspect-ratio: 448 / 324;
+      z-index: 9;
+    }
+
+    /* Foreground jagged cliff grounding the bottom edge — stays ABOVE front characters so hems never show! */
+    .scene.is-mobile .l-foreground {
+      left: -24%;
+      top: auto;
+      bottom: -3.2%;
+      width: 148%;
+      height: auto;
+      aspect-ratio: 1959 / 1102;
+      z-index: 14;
+    }
+
+    /* When active on mobile poster, lift focused hero above other heroes, but STILL behind the cliff rocks (z:14) */
+    .scene.is-mobile.has-hover .char-box.is-active {
+      z-index: 12;
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 16;
+      background: radial-gradient(
+        ellipse 82% 80% at 50% 50%,
+        rgba(0, 0, 0, 0) 64%,
+        rgba(0, 0, 0, 0.34) 100%
+      );
+    }
+
+    /* Seamless directional atmospheric shadow scrim (NO box, NO popup edges) */
+    .text-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .scene.has-hover .text-scrim {
+      opacity: 1;
+    }
+
+    .scene.text-right .text-scrim {
+      background: linear-gradient(
+        90deg,
+        rgba(5, 4, 4, 0) 34%,
+        rgba(5, 4, 4, 0.52) 60%,
+        rgba(5, 4, 4, 0.80) 100%
+      );
+    }
+
+    .scene.text-left .text-scrim {
+      background: linear-gradient(
+        270deg,
+        rgba(5, 4, 4, 0) 34%,
+        rgba(5, 4, 4, 0.52) 60%,
+        rgba(5, 4, 4, 0.80) 100%
+      );
+    }
+
+    /* Mobile poster scrims: darken opposite vertical half so tapped hero stays bright & unobstructed! */
+    .scene.is-mobile.mob-text-bottom .text-scrim {
+      background: linear-gradient(
+        180deg,
+        rgba(5, 4, 4, 0) 32%,
+        rgba(5, 4, 4, 0.62) 56%,
+        rgba(5, 4, 4, 0.90) 84%,
+        rgba(5, 4, 4, 0.96) 100%
+      );
+    }
+
+    .scene.is-mobile.mob-text-top .text-scrim {
+      background: linear-gradient(
+        0deg,
+        rgba(5, 4, 4, 0) 34%,
+        rgba(5, 4, 4, 0.62) 58%,
+        rgba(5, 4, 4, 0.90) 84%,
+        rgba(5, 4, 4, 0.96) 100%
+      );
+    }
+
+    /* Typography floating directly over the artwork (zero box, zero border, zero popup) */
+    .char-story {
+      position: absolute;
+      top: 50%;
+      z-index: 25;
+      width: 42cqw;
+      max-width: 560px;
+      pointer-events: none;
+      color: #f4ece0;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(0, calc(-50% + 12px), 0);
+      transition:
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.36s;
+    }
+
+    .scene.text-right .char-story {
+      left: auto;
+      right: 4.8%;
+      text-align: left;
+    }
+
+    .scene.text-left .char-story {
+      left: 4.8%;
+      right: auto;
+      text-align: left;
+    }
+
+    .char-story.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, -50%, 0);
+    }
+
+    /* Mobile poster floating story — dynamically placed in top or bottom half away from tapped hero */
+    .scene.is-mobile .char-story {
+      left: 6.5%;
+      right: 6.5%;
+      width: auto;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .scene.is-mobile.mob-text-bottom .char-story {
+      top: auto;
+      bottom: max(28px, env(safe-area-inset-bottom, 24px));
+      transform: translate3d(0, 14px, 0);
+    }
+
+    .scene.is-mobile.mob-text-bottom .char-story.is-visible {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .scene.is-mobile.mob-text-top .char-story {
+      top: max(28px, env(safe-area-inset-top, 24px));
+      bottom: auto;
+      transform: translate3d(0, -14px, 0);
+    }
+
+    .scene.is-mobile.mob-text-top .char-story.is-visible {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .char-story__epithet {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(8px, 0.85cqw, 13px);
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--story-accent, #e8c474);
+      text-shadow:
+        0 2px 14px rgba(0, 0, 0, 0.95),
+        0 0 24px rgba(0, 0, 0, 0.85);
+      margin-bottom: 0.45em;
+    }
+
+    .scene.is-mobile .char-story__epithet {
+      font-size: clamp(9.5px, 2.6vw, 12px);
+      letter-spacing: 0.2em;
+    }
+
+    .char-story__name {
+      font-family: 'Cinzel', Georgia, 'Palatino Linotype', serif;
+      font-size: clamp(16px, 2.85cqw, 46px);
+      font-weight: 600;
+      letter-spacing: 0.045em;
+      line-height: 1.08;
+      color: #fbf4e8;
+      text-shadow:
+        0 3px 22px rgba(0, 0, 0, 0.96),
+        0 1px 4px rgba(0, 0, 0, 0.98);
+    }
+
+    .scene.is-mobile .char-story__name {
+      font-size: clamp(24px, 6.8vw, 34px);
+    }
+
+    .char-story__ornament {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: clamp(6px, 1.1cqw, 16px) 0 clamp(8px, 1.25cqw, 18px);
+    }
+
+    .scene.is-mobile .char-story__ornament {
+      margin: 10px 0 12px;
+    }
+
+    .char-story__diamond {
+      width: 6px;
+      height: 6px;
+      transform: rotate(45deg);
+      background: var(--story-accent, #e8c474);
+      box-shadow: 0 0 12px var(--story-accent, #e8c474);
+      flex: 0 0 auto;
+    }
+
+    .char-story__line {
+      height: 1px;
+      width: clamp(60px, 12cqw, 190px);
+      background: linear-gradient(
+        90deg,
+        var(--story-accent, #e8c474) 0%,
+        rgba(255, 240, 210, 0.25) 65%,
+        transparent 100%
+      );
+      opacity: 0.82;
+    }
+
+    .scene.is-mobile .char-story__line {
+      width: clamp(90px, 34vw, 170px);
+    }
+
+    .char-story__desc {
+      font-family: 'Crimson Pro', Georgia, 'Palatino Linotype', serif;
+      font-size: clamp(10.5px, 1.32cqw, 20.5px);
+      font-weight: 400;
+      line-height: 1.52;
+      color: rgba(246, 239, 228, 0.95);
+      text-shadow:
+        0 2px 16px rgba(0, 0, 0, 0.98),
+        0 1px 4px rgba(0, 0, 0, 0.98),
+        0 0 28px rgba(0, 0, 0, 0.72);
+    }
+
+    .scene.is-mobile .char-story__desc {
+      font-size: clamp(14.5px, 3.95vw, 17.5px);
+      line-height: 1.48;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <div class="stage">
+      <img class="layer l-bg" data-sx="0.55" data-sy="0.28" src="assets/00_background.webp" alt="" draggable="false" />
+      <div class="layer char-box l-angel" data-char="01_angel" data-sx="0.18" data-sy="0.10">
+        <img class="char-img" src="assets/01_angel.webp" alt="" draggable="false" />
+        <svg class="char-hit" viewBox="1221 -54 491 428" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="1240,-40 1247,-9 1221,-2 1240,20 1226,33 1253,86 1370,191 1366,206 1337,212 1291,192 1254,221 1290,215 1314,227 1315,258 1345,305 1369,305 1386,323 1372,369 1393,339 1449,319 1485,283 1497,246 1520,263 1519,279 1538,274 1622,337 1538,265 1536,236 1623,211 1654,174 1699,145 1711,122 1702,100 1683,116 1674,98 1646,127 1597,146 1584,137 1508,184 1497,139 1451,146 1424,127 1351,12 1346,25 1332,23 1305,-32 1293,-16 1269,-49 1263,-23" />
+        </svg>
+      </div>
+      <div class="layer char-box l-orc" data-char="02_orc" data-sx="-0.16" data-sy="-0.08">
+        <img class="char-img" src="assets/02_orc.webp" alt="" draggable="false" />
+        <svg class="char-hit" viewBox="450 28 769 648" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="944,37 944,54 900,59 904,70 936,68 959,83 962,99 950,111 947,128 925,138 928,155 861,152 823,172 805,213 796,201 741,206 729,181 747,181 765,141 726,105 639,71 571,36 530,37 517,56 490,71 459,138 459,154 547,209 617,225 654,284 686,294 703,322 729,327 779,303 821,341 810,367 740,425 717,462 728,487 779,531 826,554 888,630 936,645 944,665 965,642 989,645 999,614 1020,602 1044,625 1074,626 1087,611 1126,629 1207,569 1210,552 1173,477 1143,432 1185,400 1192,356 1166,264 1187,231 1172,188 1125,134 1089,124 1031,134 1007,138 994,104 977,98 989,61 974,40" />
+        </svg>
+      </div>
+      <img class="layer l-smoke" data-sx="-0.30" data-sy="-0.14" src="assets/02b_smoke.webp" alt="" draggable="false" />
+      <div class="layer char-box l-witch" data-char="03_witch" data-sx="-0.48" data-sy="-0.22">
+        <img class="char-img" src="assets/03_witch.webp" alt="" draggable="false" />
+        <svg class="char-hit" viewBox="163 167 572 593" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="187,184 218,229 218,257 254,274 281,286 244,300 227,327 242,358 214,358 202,383 255,407 255,418 282,424 306,422 299,450 321,472 346,464 360,424 398,425 415,436 392,477 356,506 320,564 328,596 346,612 371,599 390,607 356,660 361,683 386,698 377,716 408,722 440,750 475,753 502,732 527,753 582,733 619,708 643,721 661,722 652,690 658,645 668,641 697,659 697,620 676,581 629,520 607,507 624,492 645,499 661,488 656,472 677,462 676,479 701,491 710,473 729,465 724,450 704,432 715,388 674,352 651,341 609,348 585,375 588,399 603,417 577,448 559,451 552,431 564,421 568,401 555,392 553,365 604,327 596,317 540,322 511,334 522,315 510,304 491,316 462,288 424,282 396,294 429,302 440,325 450,335 450,362 411,389 415,399 363,372 365,332 347,325 322,331 322,299 306,267 271,274 226,229" />
+        </svg>
+      </div>
+      <div class="layer char-box l-cultist" data-char="04_cultist" data-sx="-0.56" data-sy="-0.26">
+        <img class="char-img" src="assets/04_cultist.webp" alt="" draggable="false" />
+        <svg class="char-hit" viewBox="1069 255 497 510" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="1229,261 1219,270 1221,297 1213,318 1213,355 1207,388 1227,407 1210,435 1217,450 1230,451 1225,498 1192,487 1190,506 1215,522 1219,540 1200,564 1185,559 1168,617 1124,637 1126,650 1152,649 1138,671 1076,711 1079,724 1141,720 1144,757 1157,764 1483,764 1481,743 1456,698 1479,676 1468,653 1437,623 1396,635 1376,611 1365,571 1384,548 1419,531 1445,496 1468,487 1484,458 1510,444 1524,424 1559,411 1538,376 1468,386 1429,405 1409,436 1391,425 1369,444 1344,447 1324,435 1300,398 1283,411 1277,427 1261,391 1270,378 1270,352 1261,341 1266,307 1255,297 1259,264" />
+        </svg>
+      </div>
+      <div class="layer char-box l-tiefling" data-char="05_tiefling" data-sx="-0.82" data-sy="-0.36">
+        <img class="char-img" src="assets/05_tiefling.webp" alt="" draggable="false" />
+        <svg class="char-hit" viewBox="1399 244 463 554" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="1613,251 1630,275 1666,309 1677,327 1697,341 1711,364 1749,391 1765,375 1775,380 1776,356 1785,361 1789,375 1824,380 1833,395 1844,394 1836,419 1848,434 1836,445 1811,439 1802,456 1776,472 1759,482 1747,510 1721,515 1743,537 1739,553 1756,554 1773,531 1806,541 1847,514 1855,517 1830,545 1845,563 1829,574 1784,565 1774,581 1765,612 1786,626 1785,647 1810,676 1821,719 1835,735 1852,775 1844,782 1812,777 1791,722 1759,701 1731,663 1694,650 1679,670 1647,694 1621,697 1564,717 1546,743 1515,751 1495,787 1480,790 1468,777 1486,731 1513,689 1543,660 1518,625 1479,621 1465,611 1475,589 1502,590 1551,630 1554,648 1581,622 1597,610 1587,561 1567,568 1564,552 1507,562 1461,580 1419,567 1405,536 1429,500 1456,494 1470,466 1488,478 1476,506 1511,510 1534,492 1502,487 1517,461 1533,441 1571,430 1585,392 1609,383 1644,392 1645,427 1675,429 1705,436 1730,422 1735,400 1666,328 1618,270" />
+        </svg>
+      </div>
+      <div class="layer char-box l-rogue" data-char="06_rogue" data-sx="-1.02" data-sy="-0.44">
+        <img class="char-img" src="assets/06_rogue.webp" alt="" draggable="false" />
+        <svg class="char-hit" viewBox="36 403 563 425" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="105,414 78,448 64,496 48,546 47,620 65,671 58,690 89,731 58,722 93,761 60,766 122,821 446,821 430,803 398,750 417,745 452,775 513,821 585,821 549,779 491,735 457,662 490,655 512,665 517,642 487,620 422,598 400,564 419,553 463,562 484,581 491,575 439,527 424,507 375,489 351,472 375,500 385,517 345,514 294,508 286,471 273,453 245,451 215,470 202,499 216,527 192,526 175,529 175,541 157,540 138,539 107,534 73,538 76,554 115,551 159,561 163,581 171,613 188,619 233,619 266,612 292,621 270,636 271,651 200,683 189,708 196,718 139,693 130,680 120,664 102,653 84,598 70,564 81,516 83,465 113,440 111,422" />
+        </svg>
+      </div>
+      <div class="layer char-box l-fire-mage" data-char="07_fire_mage" data-sx="-1.16" data-sy="-0.50">
+        <img class="char-img" src="assets/07_fire_mage.webp" alt="" draggable="false" />
+        <svg class="char-hit" viewBox="540 480 448 324" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="739,487 723,495 693,519 676,547 681,568 656,593 644,619 628,630 629,645 645,660 622,681 593,693 561,691 547,709 557,725 574,724 585,738 564,775 552,775 548,789 554,796 575,794 794,778 867,764 953,766 969,748 979,683 962,658 955,674 963,690 946,729 930,729 941,696 939,656 908,636 912,671 899,664 892,628 874,606 862,585 831,562 800,547 781,540 778,512 752,498" />
+        </svg>
+      </div>
+      <img class="layer l-foreground" data-sx="-1.72" data-sy="-0.72" src="assets/08_foreground.webp" alt="" draggable="false" />
+    </div>
+
+    <canvas class="fx-mid" id="fx-mid"></canvas>
+    <canvas class="fx-front" id="fx-front"></canvas>
+    <div class="vignette"></div>
+    <div class="text-scrim" aria-hidden="true"></div>
+
+    <div class="char-story" id="char-story" aria-live="polite">
+      <div class="char-story__epithet" id="story-epithet"></div>
+      <h1 class="char-story__name" id="story-name"></h1>
+      <div class="char-story__ornament" aria-hidden="true">
+        <span class="char-story__diamond"></span>
+        <span class="char-story__line"></span>
+      </div>
+      <p class="char-story__desc" id="story-desc"></p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const CHARACTERS = {
+        "01_angel": {
+          name: "Nava’el",
+          epithet: "Paladinin zwischen Glaube & Gewissen",
+          desc: "Aufrichtig, diszipliniert und geleitet von einem Mitgefühl, das stärker ist als blinder Gehorsam. Als sie Unschuldige verschonte statt sie zu richten, brach sie mit dem kalten Machthunger ihrer eigenen Kirche – ohne je ihren tiefen Glauben an das Licht zu verlieren. Sie ist das moralische Gewissen der Gruppe, selbstlos bereit, fremde Lasten zu tragen, und zerrissen von der Furcht, eines Tages gegen die eigenen Freunde stehen zu müssen.",
+          accent: "#e8c474",
+          glow: "rgba(245, 206, 120, 0.55)",
+          cardSide: "left",
+          mobileTextPos: "bottom"
+        },
+        "02_orc": {
+          name: "Krull Blutreißer",
+          epithet: "Unerschütterlicher Schutzschild",
+          desc: "Wortkarg, direkt und von rauer, kompromissloser Aufrichtigkeit: Die Jahre der Sklaverei in den Arenen von Orr’Thalon haben in Krull ein tiefes Misstrauen gegen Könige, Priester und jede Form von Ketten eingebrannt. Für seine Gefährten ist er der unbeugsame Fels, der sogar eigene Erinnerungen opfert, um weiterkämpfen zu können. Doch unter seiner eisernen Ruhe glüht ein alter Traum: eines Tages zurückzukehren und die Versklavten seiner Heimat zu befreien.",
+          accent: "#d98948",
+          glow: "rgba(235, 145, 62, 0.50)",
+          cardSide: "right",
+          mobileTextPos: "bottom"
+        },
+        "03_witch": {
+          name: "Morgan",
+          epithet: "Zirkelhexe & Geisterseherin",
+          desc: "Stolz, scharfsinnig und unerbittlich unabhängig: Morgan widersetzte sich dem Verrat ihres eigenen Zirkels und bezahlte dafür mit ihrem Gedächtnis und ihrer Freiheit. Durch alle Prüfungen hindurch hat sie sich ihre wahre Stärke zurückerkämpft – vereint mit tiefem Respekt für die Seelen der Gefallenen. In ihr wächst jedoch mehr als bloße Rache: die Versuchung, ihre Kunst aus den Schatten zu führen und eine neue Ordnung zu schmieden.",
+          accent: "#c97cff",
+          glow: "rgba(204, 112, 255, 0.55)",
+          cardSide: "right",
+          mobileTextPos: "top"
+        },
+        "04_cultist": {
+          name: "Rinaldo Mercante",
+          epithet: "Spieler am Rand des Chaos",
+          desc: "Scharfzüngig, ironisch und immer einen Schritt voraus: Rinaldo tritt auf wie der berechnende Händlersohn, der noch jedes Risiko in ein Geschäft verwandeln kann. Doch hinter dem charmanten Kalkül ringt er mit einer unbändigen Macht, die er nicht länger abweist, sondern als Teil seiner selbst annimmt. Zwischen der Sorge um seine bedrohte Familie und echter Bruder-Loyalität bleibt er unberechenbar – bereit, für einen Freund selbst seinen Verstand aufs Spiel zu setzen.",
+          accent: "#ff594d",
+          glow: "rgba(255, 78, 66, 0.55)",
+          cardSide: "left",
+          mobileTextPos: "top"
+        },
+        "05_tiefling": {
+          name: "Chaucer",
+          epithet: "Wortweber & Chronist der Gruppe",
+          desc: "Große Klappe, rastloser Geist und ein feines Gespür für jeden falschen Ton: Chaucer verachtet jede Obrigkeit und tarnt seine alten Narben mit Witz, Charme und Geschichten. Einst lief er davon, als es ernst wurde, und fürchtet seitdem nichts mehr als tiefe Bindung – und doch ist er längst das Herz der Gemeinschaft. Während andere nach Macht greifen, bleibt er der aufmerksame Beobachter, der beide Seiten liebt und die wahre Geschichte bewahrt.",
+          accent: "#f0a04b",
+          glow: "rgba(255, 152, 56, 0.55)",
+          cardSide: "left",
+          mobileTextPos: "top"
+        },
+        "06_rogue": {
+          name: "Corvo",
+          epithet: "Abtrünniger der Schwarzen Rose",
+          desc: "Wachsam, trockener Humor und der unbestechliche Instinkt der Straße: Corvo liest jeden Raum zuerst nach Ausgängen, Schatten und dem wahren Preis. Lange zwang ihn das tödliche Siegel der Schwarzen Rose in fremde Dienste, und alte Schuld fraß tief an ihm. Doch hinter dem kühlen Pragmatismus schlägt ein unerwartet loyales Herz – für jene, die sein Vertrauen gewinnen, nimmt er selbst den gefährlichsten Fluch auf sich.",
+          accent: "#76b8cf",
+          glow: "rgba(116, 188, 214, 0.52)",
+          cardSide: "right",
+          mobileTextPos: "top"
+        },
+        "07_fire_mage": {
+          name: "Minelle Fernwisper",
+          epithet: "Gefäß des Sonnenlichts",
+          desc: "Einst voller Selbstzweifel und auf der Flucht vor einer Kraft, die sie nie gewollt hatte, wuchs Minelle weit über ihre Angst hinaus. Sie ist empathisch, nachdenklich – und bereit, für ihre Gefährten bis in den Tod zu gehen. Seit das uralte Licht Aurelyons sie durchdringt, liegt in ihr eine fast unheimliche Klarheit: Sie sieht sich als letzte Bewahrerin gegen den Untergang, auch wenn diese Bürde sie zunehmend von den anderen entfernt.",
+          accent: "#ffb84d",
+          glow: "rgba(255, 178, 56, 0.60)",
+          cardSide: "right",
+          mobileTextPos: "top"
+        }
+      };
+
+      const scene = document.getElementById('scene');
+      const layers = Array.from(document.querySelectorAll('.layer')).map((el) => ({
+        el,
+        sx: parseFloat(el.dataset.sx) || 0,
+        sy: parseFloat(el.dataset.sy) || 0,
+      }));
+
+      const charBoxes = new Map();
+      document.querySelectorAll('.char-box').forEach((el) => {
+        charBoxes.set(el.dataset.char, el);
+      });
+
+      const story = document.getElementById('char-story');
+      const storyName = document.getElementById('story-name');
+      const storyEpithet = document.getElementById('story-epithet');
+      const storyDesc = document.getElementById('story-desc');
+
+      const midCanvas = document.getElementById('fx-mid');
+      const frontCanvas = document.getElementById('fx-front');
+      const midCtx = midCanvas.getContext('2d');
+      const frontCtx = frontCanvas.getContext('2d');
+
+      let width = 1920;
+      let height = 822;
+      let dpr = 1;
+      let isMobile = false;
+      let activeChar = null;
+      let leaveTimer = null;
+
+      function setActiveChar(id) {
+        if (leaveTimer) {
+          clearTimeout(leaveTimer);
+          leaveTimer = null;
+        }
+        if (activeChar === id) return;
+        activeChar = id;
+
+        charBoxes.forEach((el, cid) => {
+          el.classList.toggle('is-active', cid === id);
+        });
+
+        if (!id || !CHARACTERS[id]) {
+          scene.classList.remove('has-hover', 'mob-text-top', 'mob-text-bottom');
+          story.classList.remove('is-visible');
+          return;
+        }
+
+        const info = CHARACTERS[id];
+        scene.style.setProperty('--active-glow', info.glow);
+        story.style.setProperty('--story-accent', info.accent);
+        storyName.textContent = info.name;
+        storyEpithet.textContent = info.epithet;
+        storyDesc.textContent = info.desc;
+
+        scene.classList.toggle('text-left', info.cardSide === 'left');
+        scene.classList.toggle('text-right', info.cardSide !== 'left');
+        scene.classList.toggle('mob-text-top', info.mobileTextPos === 'top');
+        scene.classList.toggle('mob-text-bottom', info.mobileTextPos !== 'top');
+        scene.classList.add('has-hover');
+        story.classList.add('is-visible');
+      }
+
+      charBoxes.forEach((box, cid) => {
+        const poly = box.querySelector('polygon');
+        if (!poly) return;
+        poly.addEventListener('mouseenter', () => {
+          if (!isMobile) setActiveChar(cid);
+        });
+        poly.addEventListener('mouseleave', () => {
+          if (isMobile) return;
+          if (leaveTimer) clearTimeout(leaveTimer);
+          leaveTimer = setTimeout(() => {
+            if (activeChar === cid) setActiveChar(null);
+          }, 45);
+        });
+        poly.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setActiveChar(activeChar === cid ? null : cid);
+        });
+      });
+
+      scene.addEventListener('click', () => setActiveChar(null));
+
+      function resize() {
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 800;
+        const nextMobile = (vh / vw) > 0.92 || vw < 720;
+        if (nextMobile !== isMobile) {
+          isMobile = nextMobile;
+          scene.classList.toggle('is-mobile', isMobile);
+          setActiveChar(null);
+        }
+
+        const rect = scene.getBoundingClientRect();
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        for (const c of [midCanvas, frontCanvas]) {
+          c.width = Math.round(width * dpr);
+          c.height = Math.round(height * dpr);
+        }
+        midCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Parallax input: mouse on desktop, gyroscope + subtle touch glide on mobile poster
+      let targetX = 0;
+      let targetY = 0;
+      let curX = 0;
+      let curY = 0;
+
+      function onPointer(clientX, clientY) {
+        const vw = window.innerWidth || 1;
+        const vh = window.innerHeight || 1;
+        targetX = Math.max(-1, Math.min(1, (clientX / vw) * 2 - 1));
+        targetY = Math.max(-1, Math.min(1, (clientY / vh) * 2 - 1));
+      }
+
+      window.addEventListener('mousemove', (e) => onPointer(e.clientX, e.clientY), { passive: true });
+      window.addEventListener('mouseleave', () => {
+        targetX = 0;
+        targetY = 0;
+        if (!isMobile) setActiveChar(null);
+      });
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 0) {
+          onPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', () => {
+        targetX = 0;
+        targetY = 0;
+      });
+      window.addEventListener('deviceorientation', (e) => {
+        if (!isMobile || e.gamma == null || e.beta == null) return;
+        targetX = Math.max(-1, Math.min(1, e.gamma / 24));
+        targetY = Math.max(-1, Math.min(1, (e.beta - 45) / 28));
+      }, { passive: true });
+
+      // Sparks, embers & fine ash motes
+      function makeSpark(isFront) {
+        const isAsh = !isFront && Math.random() < 0.22;
+        return {
+          x: Math.random(),
+          y: Math.random(),
+          vx: (-0.012 - Math.random() * 0.022) * (isFront ? 1.25 : 0.75) * (Math.random() < 0.78 ? 1 : -0.6),
+          vy: (-0.018 - Math.random() * 0.036) * (isFront ? 1.3 : 0.8),
+          swayAmp: 0.004 + Math.random() * 0.009,
+          swayFreq: 0.7 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          flickerFreq: 2.0 + Math.random() * 4.5,
+          size: isFront ? (1.4 + Math.random() * 2.4) : (0.9 + Math.random() * 1.6),
+          depth: isFront ? (1.15 + Math.random() * 0.55) : (0.35 + Math.random() * 0.45),
+          baseAlpha: isFront ? (0.50 + Math.random() * 0.42) : (0.32 + Math.random() * 0.42),
+          hue: isAsh ? 0 : (18 + Math.random() * 28),
+          isAsh,
+          isFront,
+        };
+      }
+
+      const midSparks = Array.from({ length: 48 }, () => makeSpark(false));
+      const frontSparks = Array.from({ length: 34 }, () => makeSpark(true));
+
+      const desktopGlows = [
+        { x: 0.305, y: 0.185, r: 0.075, sx: -0.16, sy: -0.08, rgb: [255, 132, 36], base: 0.10, amp: 0.05, freq: 1.4, phase: 0.2 },
+        { x: 0.190, y: 0.455, r: 0.075, sx: -0.48, sy: -0.22, rgb: [215, 85, 255], base: 0.13, amp: 0.06, freq: 1.9, phase: 1.1 },
+        { x: 0.742, y: 0.525, r: 0.070, sx: -0.56, sy: -0.26, rgb: [255, 48, 42],  base: 0.11, amp: 0.06, freq: 2.7, phase: 2.3 },
+        { x: 0.758, y: 0.655, r: 0.060, sx: -0.82, sy: -0.36, rgb: [255, 138, 32], base: 0.12, amp: 0.05, freq: 2.1, phase: 0.7 },
+        { x: 0.435, y: 0.840, r: 0.105, sx: -1.16, sy: -0.50, rgb: [255, 142, 34], base: 0.14, amp: 0.06, freq: 2.4, phase: 1.8 },
+      ];
+
+      const mobileGlows = [
+        { x: 0.16, y: 0.29, r: 0.16, sx: -0.16, sy: -0.08, rgb: [255, 132, 36], base: 0.10, amp: 0.05, freq: 1.4, phase: 0.2 },
+        { x: 0.11, y: 0.53, r: 0.16, sx: -0.48, sy: -0.22, rgb: [215, 85, 255], base: 0.13, amp: 0.06, freq: 1.9, phase: 1.1 },
+        { x: 0.86, y: 0.78, r: 0.16, sx: -0.56, sy: -0.26, rgb: [255, 48, 42],  base: 0.11, amp: 0.06, freq: 2.7, phase: 2.3 },
+        { x: 0.54, y: 0.88, r: 0.22, sx: -1.16, sy: -0.50, rgb: [255, 142, 34], base: 0.14, amp: 0.06, freq: 2.4, phase: 1.8 },
+      ];
+
+      function drawSparks(ctx, list, dt, t) {
+        const scale = isMobile ? Math.max(0.75, width / 520) : (width / 1920);
+        for (const p of list) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          if (p.x < -0.04) p.x += 1.08;
+          if (p.x > 1.04)  p.x -= 1.08;
+          if (p.y < -0.05) {
+            p.y += 1.10;
+            p.x = Math.random();
+          }
+
+          const sway = Math.sin(t * p.swayFreq + p.phase) * p.swayAmp;
+          const px = (p.x + sway - (curX * p.depth * 0.012)) * width;
+          const py = (p.y - (curY * p.depth * 0.008)) * height;
+
+          const flicker = 0.58 + 0.42 * Math.sin(t * p.flickerFreq + p.phase * 1.7);
+          const edgeFade = Math.min(1, Math.max(0, (py + 20) / 70), Math.max(0, (height + 20 - py) / 70));
+          const alpha = p.baseAlpha * flicker * edgeFade;
+          if (alpha < 0.02) continue;
+
+          const r = p.size * scale;
+
+          if (p.isAsh) {
+            ctx.fillStyle = `rgba(22, 18, 16, ${alpha * 0.75})`;
+            ctx.beginPath();
+            ctx.arc(px, py, r * 1.1, 0, Math.PI * 2);
+            ctx.fill();
+            continue;
+          }
+
+          const grad = ctx.createRadialGradient(px, py, 0, px, py, r * 3.8);
+          grad.addColorStop(0, `hsla(${p.hue + 14}, 100%, 84%, ${alpha})`);
+          grad.addColorStop(0.32, `hsla(${p.hue}, 100%, 58%, ${alpha * 0.72})`);
+          grad.addColorStop(1, `hsla(${p.hue - 6}, 100%, 45%, 0)`);
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(px, py, r * 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      let lastTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const t = now / 1000;
+
+        const ease = 1 - Math.exp(-5.5 * dt);
+        curX += (targetX - curX) * ease;
+        curY += (targetY - curY) * ease;
+
+        // Slightly more tactile parallax amplitude on narrow mobile screens
+        const ampX = isMobile ? 2.1 : 1.0;
+        const ampY = isMobile ? 1.4 : 1.0;
+
+        for (const layer of layers) {
+          const tx = (curX * layer.sx * ampX / 100) * width;
+          const ty = (curY * layer.sy * ampY / 100) * height;
+          layer.el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+        }
+
+        midCtx.clearRect(0, 0, width, height);
+        midCtx.globalCompositeOperation = 'screen';
+        drawSparks(midCtx, midSparks, dt, t);
+        midCtx.globalCompositeOperation = 'source-over';
+
+        frontCtx.clearRect(0, 0, width, height);
+        frontCtx.globalCompositeOperation = 'screen';
+        const activeGlows = isMobile ? mobileGlows : desktopGlows;
+        for (const g of activeGlows) {
+          const gx = (g.x + (curX * g.sx * ampX / 100)) * width;
+          const gy = (g.y + (curY * g.sy * ampY / 100)) * height;
+          const rad = g.r * width;
+          const a = g.base + g.amp * (0.5 + 0.5 * Math.sin(t * g.freq + g.phase) * 0.7 + 0.3 * Math.sin(t * g.freq * 2.3 + g.phase));
+
+          const grad = frontCtx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+          grad.addColorStop(0, `rgba(${g.rgb[0]}, ${g.rgb[1]}, ${g.rgb[2]}, ${a})`);
+          grad.addColorStop(0.45, `rgba(${g.rgb[0]}, ${g.rgb[1]}, ${g.rgb[2]}, ${a * 0.42})`);
+          grad.addColorStop(1, `rgba(${g.rgb[0]}, ${g.rgb[1]}, ${g.rgb[2]}, 0)`);
+          frontCtx.fillStyle = grad;
+          frontCtx.beginPath();
+          frontCtx.arc(gx, gy, rad, 0, Math.PI * 2);
+          frontCtx.fill();
+        }
+
+        drawSparks(frontCtx, frontSparks, dt, t);
+        frontCtx.globalCompositeOperation = 'source-over';
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
